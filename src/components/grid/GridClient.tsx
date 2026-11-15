@@ -17,7 +17,6 @@ import {
   type IHeaderParams,
   type ICellRendererParams,
 } from "ag-grid-community";
-import "./grid-theme.css";
 import {
   RiAddLine,
   RiArrowDownSLine,
