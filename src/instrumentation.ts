@@ -8,6 +8,7 @@
 // so restarts do not shift them and overlapping instances run each slot once.
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return; // skip edge runtime invocations
+  if (process.env.DISABLE_BACKGROUND_WORKERS === "true") return;
 
   // The public demo is read-only fictional data: nothing may send, sync,
   // enrich or call a model, so none of the loops below start
