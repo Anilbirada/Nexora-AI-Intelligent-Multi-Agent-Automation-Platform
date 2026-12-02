@@ -10,9 +10,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_OPTIONS="--max-old-space-size=768"
-ENV RAYON_NUM_THREADS=1
-ENV TOKIO_WORKER_THREADS=1
+ENV NODE_OPTIONS="--max-old-space-size=3072"
 RUN bun run build
 
 # Stage 3: Lean production image
