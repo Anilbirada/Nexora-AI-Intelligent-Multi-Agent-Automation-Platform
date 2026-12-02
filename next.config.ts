@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
 
+  productionBrowserSourceMaps: false,
+
+  experimental: {
+    cpus: 1,
+    webpackMemoryOptimizations: true,
+  },
+
   // A second dev server beside the usual one (e.g. the demo, DEMO_MODE=true,
   // on its own database) needs its own build directory: two `next dev` in one
   // folder otherwise fight over .next's lock.
