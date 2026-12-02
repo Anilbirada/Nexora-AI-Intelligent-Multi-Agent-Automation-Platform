@@ -5,7 +5,8 @@
 set -eu
 
 # Public origin: APP_URL is the one setting; the specific names win if set.
-APP_URL="${APP_URL:-http://localhost:3000}"
+# On Render, RENDER_EXTERNAL_URL is injected automatically (e.g. https://app.onrender.com).
+APP_URL="${APP_URL:-${RENDER_EXTERNAL_URL:-http://localhost:3000}}"
 APP_URL="${APP_URL%/}"
 export BETTER_AUTH_URL="${BETTER_AUTH_URL:-$APP_URL}"
 export NEXT_PUBLIC_APP_URL="${NEXT_PUBLIC_APP_URL:-$APP_URL}"
