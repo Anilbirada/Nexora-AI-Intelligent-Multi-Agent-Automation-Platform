@@ -14,7 +14,7 @@ ENV NODE_OPTIONS="--max-old-space-size=3072"
 RUN bun run build
 
 # Stage 3: Lean production image
-FROM oven/bun:1-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 LABEL org.opencontainers.image.title="Nexora AI" \
@@ -30,6 +30,7 @@ ENV HOSTNAME=0.0.0.0
 # calls their endpoints from inside this container (Dokploy Schedule Jobs,
 # `docker exec ... curl ...`).
 RUN apk add --no-cache curl
+COPY --from=builder /usr/local/bin/bun /usr/local/bin/bun
 
 RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs
 
@@ -54,4 +55,4 @@ USER nextjs
 EXPOSE 3000
 
 ENTRYPOINT ["agentsdr-entrypoint"]
-CMD ["bun", "server.js"]
+CMD ["node", "--max-old-space-size=384", "server.js"]

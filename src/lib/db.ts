@@ -28,7 +28,7 @@ function createDb() {
    * running instances — a rolling deploy briefly runs two containers.
    */
   const client = postgres(connectionString, {
-    ssl: process.env.DATABASE_SSL === "disable" ? false : "require",
+    ssl: process.env.DATABASE_SSL === "disable" ? false : { rejectUnauthorized: false },
     max: Number(process.env.DB_POOL_MAX ?? 8),
     idle_timeout: 20,
   });

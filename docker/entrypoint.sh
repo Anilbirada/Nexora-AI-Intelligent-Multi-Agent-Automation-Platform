@@ -44,16 +44,18 @@ esac
 # initialised" (it never upgrades one: migrations are in scripts/). If it
 # fails (database unreachable, too old), the app does not start.
 # AGENTSDR_SKIP_DB_SETUP=true skips it.
-if [ "${1:-}" = "bun" ] && [ "${2:-}" = "server.js" ]; then
-  case "${AGENTSDR_SKIP_DB_SETUP:-}" in
-    1|true|TRUE|True|yes|on) echo "agentsdr: AGENTSDR_SKIP_DB_SETUP is set; database setup skipped" ;;
-    *)
-      if ! bun scripts/db/setup.ts --if-empty; then
-        echo "agentsdr: database setup failed (see above); not starting. Check DATABASE_URL, or set AGENTSDR_SKIP_DB_SETUP=true to skip this step." >&2
-        exit 1
-      fi
-      ;;
-  esac
-fi
+case "$*" in
+  *server.js*)
+    case "${AGENTSDR_SKIP_DB_SETUP:-}" in
+      1|true|TRUE|True|yes|on) echo "agentsdr: AGENTSDR_SKIP_DB_SETUP is set; database setup skipped" ;;
+      *)
+        if ! bun scripts/db/setup.ts --if-empty; then
+          echo "agentsdr: database setup failed (see above); not starting. Check DATABASE_URL, or set AGENTSDR_SKIP_DB_SETUP=true to skip this step." >&2
+          exit 1
+        fi
+        ;;
+    esac
+    ;;
+esac
 
 exec "$@"
