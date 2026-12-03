@@ -64,7 +64,8 @@ function readLibrary(subpath: string): string | null {
   const rest = slash === -1 ? "" : subpath.slice(slash + 1);
 
   try {
-    const pkgDir = dirname(require_.resolve(`${pkg}/package.json`));
+    const pkgJson = [pkg, "package.json"].join("/");
+    const pkgDir = dirname(Reflect.apply(require_.resolve, require_, [pkgJson]));
     return readFileSync(join(pkgDir, rest), "utf8");
   } catch {
     // fall through to the cwd route
