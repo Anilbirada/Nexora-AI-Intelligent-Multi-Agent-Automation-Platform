@@ -104,7 +104,10 @@ export class GlobalProjectHunter {
             listing.description,
           );
 
-          if (this.knownFingerprints.has(contentHash)) {
+          if (
+            this.knownFingerprints.has(contentHash) ||
+            (listing.sourceExternalId && this.knownFingerprints.has(listing.sourceExternalId))
+          ) {
             duplicatesFiltered++;
             metric.duplicatesBlocked++;
             continue;

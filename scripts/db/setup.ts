@@ -25,8 +25,25 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 const DB_DIR = join(import.meta.dir, "..", "..", "db");
+const NEXGEN_MIGRATION_SQL = join(import.meta.dir, "..", "deploy-nexgen-production.sql");
 
 const ifEmpty = process.argv.includes("--if-empty");
+
+async function ensureNexgenTables(sql: SQL): Promise<boolean> {
+  const [{ cnt }] = await sql`
+    select count(*)::int as cnt from information_schema.tables
+    where table_schema = 'public'
+      and table_name in (
+        'project_opportunities', 'opportunity_scores', 'project_proposals',
+        'daily_business_reports', 'agent_executions', 'project_outreach_messages',
+        'project_followup_sequences', 'project_followup_tasks', 'project_client_responses'
+      )`;
+  if (Number(cnt) >= 9) return false;
+
+  const migrationSql = await readFile(NEXGEN_MIGRATION_SQL, "utf8");
+  await sql.unsafe(migrationSql).simple();
+  return true;
+}
 
 async function main() {
   const url = process.env.DATABASE_URL;
@@ -43,7 +60,12 @@ async function main() {
       select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind in ('r', 'p') limit 5`;
     if (existing.length && ifEmpty) {
-      console.log("Database already initialised — nothing to do.");
+      const migrated = await ensureNexgenTables(sql);
+      console.log(
+        migrated
+          ? "Database already initialised — applied missing NEXGEN tables."
+          : "Database already initialised — nothing to do.",
+      );
       return;
     }
 
@@ -70,6 +92,7 @@ async function main() {
       await tx.unsafe("set local search_path = public").simple();
       await tx.unsafe(seed).simple();
     });
+    await ensureNexgenTables(sql);
 
     const [{ tables }] = await sql`
       select count(*)::int as tables from pg_class c join pg_namespace n on n.oid = c.relnamespace

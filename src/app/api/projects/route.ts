@@ -131,6 +131,7 @@ export async function POST(request: Request) {
     const denied = authContextErrorResponse(error);
     if (denied) return denied;
     console.error("[api:projects:POST]", error);
-    return NextResponse.json({ error: "Pipeline execution failed" }, { status: 500 });
+    const detail = error instanceof Error ? error.message : String(error);
+    return NextResponse.json({ error: `Pipeline execution failed: ${detail}` }, { status: 500 });
   }
 }

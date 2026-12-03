@@ -141,12 +141,15 @@ export class PermittedRssDiscoverySource implements IProjectDiscoverySource {
     if (rangeMatch) {
       const currSymbol = rangeMatch[1];
       const currency = currSymbol === "€" ? "EUR" : currSymbol === "£" ? "GBP" : "USD";
-      const min = parseInt(rangeMatch[2].replace(/,/g, ""), 10);
-      const max = parseInt(rangeMatch[4].replace(/,/g, ""), 10);
+      const parsedMin = parseInt(rangeMatch[2].replace(/,/g, ""), 10);
+      const parsedMax = parseInt(rangeMatch[4].replace(/,/g, ""), 10);
+      const hasBoth = !isNaN(parsedMin) && !isNaN(parsedMax);
+      const min = hasBoth ? Math.min(parsedMin, parsedMax) : isNaN(parsedMin) ? undefined : parsedMin;
+      const max = hasBoth ? Math.max(parsedMin, parsedMax) : isNaN(parsedMax) ? undefined : parsedMax;
       const isHourly = /hr|hour|hourly/i.test(text.slice(rangeMatch.index! - 10, rangeMatch.index! + 40));
       return {
-        min: isNaN(min) ? undefined : min,
-        max: isNaN(max) ? undefined : max,
+        min,
+        max,
         currency,
         type: isHourly ? "hourly" : "fixed_price",
       };

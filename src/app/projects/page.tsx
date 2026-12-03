@@ -152,11 +152,15 @@ export default function ProjectsDashboardPage() {
     try {
       setTriggering(true);
       const res = await fetch("/api/projects", { method: "POST" });
-      if (!res.ok) throw new Error("Discovery execution failed");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || "Discovery execution failed");
+      }
       await loadData();
     } catch (err) {
       console.error("Discovery error:", err);
-      alert("Pipeline execution encountered an error. Check server logs.");
+      const msg = err instanceof Error ? err.message : "Pipeline execution encountered an error. Check server logs.";
+      alert(msg);
     } finally {
       setTriggering(false);
     }

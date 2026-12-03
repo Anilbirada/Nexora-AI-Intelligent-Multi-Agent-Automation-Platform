@@ -43,6 +43,7 @@ COPY --from=builder /app/public ./public
 # PostgreSQL client, so they need no packages.
 COPY --from=builder --chown=nextjs:nodejs /app/db ./db
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/db/setup.ts ./scripts/db/setup.ts
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/deploy-nexgen-production.sql ./scripts/deploy-nexgen-production.sql
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/create-scheduled-job-runs.ts ./scripts/create-scheduled-job-runs.ts
 
 # Entrypoint: maps APP_URL, builds DATABASE_URL for the bundled database,
