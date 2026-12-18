@@ -33,7 +33,7 @@ export async function deployProductionSchema(databaseUrl: string, sslDisabled = 
   console.log(`Target Database: ${maskedUrl}`);
 
   const sql = postgres(databaseUrl, {
-    ssl: sslDisabled ? false : "require",
+    ssl: sslDisabled ? false : { rejectUnauthorized: false },
     max: 1,
     connect_timeout: 10,
   });

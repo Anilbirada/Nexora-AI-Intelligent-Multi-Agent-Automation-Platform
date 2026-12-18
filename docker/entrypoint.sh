@@ -53,6 +53,10 @@ case "$*" in
           echo "agentsdr: database setup failed (see above); not starting. Check DATABASE_URL, or set AGENTSDR_SKIP_DB_SETUP=true to skip this step." >&2
           exit 1
         fi
+        if ! bun scripts/db/setup-nexgen.ts; then
+          echo "agentsdr: nexora project tables setup failed (see above); not starting." >&2
+          exit 1
+        fi
         ;;
     esac
     ;;

@@ -587,7 +587,7 @@ export const projectFollowupSequences = pgTable(
   "project_followup_sequences",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    organizationId: text("organization_id").notNull(),
+    organizationId: uuid("organization_id").notNull(),
     opportunityId: uuid("opportunity_id").notNull(),
     proposalId: uuid("proposal_id").notNull(),
     outreachMessageId: uuid("outreach_message_id").notNull(),
@@ -641,7 +641,7 @@ export const projectFollowupTasks = pgTable(
   "project_followup_tasks",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    organizationId: text("organization_id").notNull(),
+    organizationId: uuid("organization_id").notNull(),
     sequenceId: uuid("sequence_id").notNull(),
     stepNumber: integer("step_number").notNull().default(1),
     channel: text("channel").notNull(),
@@ -700,7 +700,7 @@ export const projectClientResponses = pgTable(
   "project_client_responses",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    organizationId: text("organization_id").notNull(),
+    organizationId: uuid("organization_id").notNull(),
     opportunityId: uuid("opportunity_id").notNull(),
     sequenceId: uuid("sequence_id"),
     channel: text("channel").notNull(),

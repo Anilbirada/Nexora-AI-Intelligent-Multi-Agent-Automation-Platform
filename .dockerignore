@@ -25,6 +25,10 @@ extensions/*/release
 # scheduler's migration, so Docker installs can run it in the container.
 scripts
 !scripts/db/setup.ts
+!scripts/db/setup-nexgen.ts
+!scripts/create-nexgen-project-tables.ts
+!scripts/create-nexgen-outreach-tables.ts
+!scripts/create-nexgen-followup-tables.ts
 !scripts/create-scheduled-job-runs.ts
 
 README.md

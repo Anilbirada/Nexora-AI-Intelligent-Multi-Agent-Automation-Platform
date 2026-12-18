@@ -10,7 +10,7 @@ export const CREATE_FOLLOWUP_TABLES_SQL = `
 -- 1. Follow-up Sequences
 CREATE TABLE IF NOT EXISTS "project_followup_sequences" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "organization_id" text NOT NULL,
+  "organization_id" uuid NOT NULL,
   "opportunity_id" uuid NOT NULL,
   "proposal_id" uuid NOT NULL,
   "outreach_message_id" uuid NOT NULL,
@@ -59,7 +59,7 @@ CREATE INDEX IF NOT EXISTS "project_followup_sequences_due_idx" ON "project_foll
 -- 2. Follow-up Tasks (Step Drafts & Approvals)
 CREATE TABLE IF NOT EXISTS "project_followup_tasks" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "organization_id" text NOT NULL,
+  "organization_id" uuid NOT NULL,
   "sequence_id" uuid NOT NULL,
   "step_number" integer NOT NULL DEFAULT 1,
   "channel" text NOT NULL,
@@ -108,7 +108,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "project_followup_tasks_seq_step_ver_uq"
 -- 3. Client Responses (Inbound Monitoring & Idempotency)
 CREATE TABLE IF NOT EXISTS "project_client_responses" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "organization_id" text NOT NULL,
+  "organization_id" uuid NOT NULL,
   "opportunity_id" uuid NOT NULL,
   "sequence_id" uuid,
   "channel" text NOT NULL,

@@ -1,13 +1,22 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { authContextErrorResponse, withOrgContext } from "@/lib/auth/context";
 import { currentOrganizationId } from "@/lib/tenancy/scope";
 import { PostgresProjectRepository } from "@/lib/projects/repository";
-import { DiscoveryAndResearchPipeline } from "@/lib/projects/workflow/pipeline";
+import {
+  classifyPipelineError,
+  DiscoveryAndResearchPipeline,
+  PipelineExecutionError,
+  sanitizeErrorMessage,
+} from "@/lib/projects/workflow/pipeline";
 import { PermittedRssDiscoverySource } from "@/lib/projects/agents/hunter/sources/rss-source";
 import { TestFixtureDiscoverySource } from "@/lib/projects/agents/hunter/sources/test-fixture-source";
 import { DashboardMetricsCalculator } from "@/lib/projects/dashboard/metrics";
 
 export const dynamic = "force-dynamic";
+
+const PIPELINE_ID = "discovery-research-pipeline";
+const activePipelineRuns = new Map<string, { executionId: string; startedAt: Date }>();
 
 /**
  * Real permitted public RSS sources configured for NEXGEN Global AI discovery.
@@ -103,9 +112,40 @@ export async function GET(request: Request) {
  * Triggers the 4-agent discovery pipeline (Hunter -> Researcher -> Analyzer -> Scoring -> Database).
  */
 export async function POST(request: Request) {
+  const executionId = randomUUID();
+  const startedAt = new Date();
+  let lockedOrgId: string | null = null;
+
   try {
     return await withOrgContext(request, async () => {
       const orgId = currentOrganizationId();
+
+      const existing = activePipelineRuns.get(orgId);
+      if (existing) {
+        const completedAt = new Date();
+        return NextResponse.json(
+          {
+            success: false,
+            executionId: existing.executionId,
+            pipelineId: PIPELINE_ID,
+            nodeId: "pipeline_orchestrator",
+            status: "failed",
+            startedAt: existing.startedAt.toISOString(),
+            completedAt: completedAt.toISOString(),
+            durationMs: Math.max(0, completedAt.getTime() - existing.startedAt.getTime()),
+            errorCode: "DUPLICATE_EXECUTION",
+            error: "A discovery pipeline run is already in progress for this organization.",
+          },
+          { status: 409 },
+        );
+      }
+
+      activePipelineRuns.set(orgId, { executionId, startedAt });
+      lockedOrgId = orgId;
+
+      const body = await request.json().catch(() => ({})) as { scoringThreshold?: number };
+      const scoringThreshold = typeof body?.scoringThreshold === "number" ? body.scoringThreshold : 75;
+
       const repository = new PostgresProjectRepository();
 
       // Configure permitted sources: live RSS feeds + verified deterministic fixture fallback
@@ -117,21 +157,75 @@ export async function POST(request: Request) {
       const pipeline = new DiscoveryAndResearchPipeline({
         sources,
         repository,
-        scoringThreshold: 75,
+        scoringThreshold,
       });
 
-      const summary = await pipeline.runPipeline(orgId);
+      const summary = await pipeline.runPipeline(orgId, {
+        executionId,
+        pipelineId: PIPELINE_ID,
+        signal: request.signal,
+        nodeTimeoutMs: 25_000,
+      });
 
       return NextResponse.json({
         success: true,
+        executionId: summary.executionId,
+        pipelineId: summary.pipelineId,
+        status: summary.status,
+        startedAt: summary.startedAt.toISOString(),
+        completedAt: summary.completedAt.toISOString(),
+        durationMs: summary.durationMs,
         summary,
       });
     });
   } catch (error) {
     const denied = authContextErrorResponse(error);
     if (denied) return denied;
-    console.error("[api:projects:POST]", error);
-    const detail = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: `Pipeline execution failed: ${detail}` }, { status: 500 });
+
+    console.error("[api:projects:POST]", { executionId, pipelineId: PIPELINE_ID, error });
+
+    if (error instanceof PipelineExecutionError) {
+      const status =
+        error.errorCode === "MISSING_INPUTS" || error.errorCode === "INVALID_NODE_CONFIG" || error.errorCode === "VALIDATION_ERROR"
+          ? 400
+          : error.errorCode === "EXTERNAL_API_TIMEOUT"
+            ? 504
+            : error.errorCode === "PIPELINE_CANCELLED"
+              ? 499
+              : 500;
+
+      return NextResponse.json(
+        {
+          success: false,
+          ...error.toJSON(),
+          error: error.safeMessage,
+        },
+        { status },
+      );
+    }
+
+    const completedAt = new Date();
+    const errorCode = classifyPipelineError(error);
+    const safeMessage = sanitizeErrorMessage(error);
+    return NextResponse.json(
+      {
+        success: false,
+        executionId,
+        pipelineId: PIPELINE_ID,
+        nodeId: "pipeline_orchestrator",
+        status: "failed",
+        startedAt: startedAt.toISOString(),
+        completedAt: completedAt.toISOString(),
+        durationMs: Math.max(0, completedAt.getTime() - startedAt.getTime()),
+        errorCode,
+        failureReason: safeMessage,
+        error: safeMessage,
+      },
+      { status: 500 },
+    );
+  } finally {
+    if (lockedOrgId) {
+      activePipelineRuns.delete(lockedOrgId);
+    }
   }
 }

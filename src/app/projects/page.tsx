@@ -87,6 +87,18 @@ type MetricsData = {
 export default function ProjectsDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [triggering, setTriggering] = useState(false);
+  const [pipelineRunReport, setPipelineRunReport] = useState<{
+    status: "completed" | "partial" | "failed";
+    executionId?: string;
+    pipelineId?: string;
+    nodeId?: string;
+    errorCode?: string;
+    message: string;
+    durationMs?: number;
+    startedAt?: string;
+    completedAt?: string;
+    ingestedCount?: number;
+  } | null>(null);
   const [opportunities, setOpportunities] = useState<ProjectListing[]>([]);
   const [metrics, setMetrics] = useState<MetricsData | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -151,16 +163,47 @@ export default function ProjectsDashboardPage() {
   const handleTriggerDiscovery = async () => {
     try {
       setTriggering(true);
+      setPipelineRunReport(null);
       const res = await fetch("/api/projects", { method: "POST" });
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        const errData = await res.json().catch(() => null);
-        throw new Error(errData?.error || "Discovery execution failed");
+        setPipelineRunReport({
+          status: "failed",
+          executionId: data?.executionId,
+          pipelineId: data?.pipelineId || "discovery-research-pipeline",
+          nodeId: data?.nodeId,
+          errorCode: data?.errorCode || `HTTP_${res.status}`,
+          message: data?.failureReason || data?.error || "Discovery pipeline execution failed.",
+          durationMs: data?.durationMs,
+          startedAt: data?.startedAt,
+          completedAt: data?.completedAt,
+        });
+        return;
       }
+
+      setPipelineRunReport({
+        status: data?.status || "completed",
+        executionId: data?.executionId,
+        pipelineId: data?.pipelineId || "discovery-research-pipeline",
+        message: `Pipeline executed successfully (${data?.summary?.ingestedProjects?.length ?? 0} projects ingested).`,
+        durationMs: data?.durationMs,
+        startedAt: data?.startedAt,
+        completedAt: data?.completedAt,
+        ingestedCount: data?.summary?.ingestedProjects?.length ?? 0,
+      });
       await loadData();
     } catch (err) {
       console.error("Discovery error:", err);
-      const msg = err instanceof Error ? err.message : "Pipeline execution encountered an error. Check server logs.";
-      alert(msg);
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : "Network error while contacting the pipeline service. Please retry.";
+      setPipelineRunReport({
+        status: "failed",
+        pipelineId: "discovery-research-pipeline",
+        errorCode: "NETWORK_ERROR",
+        message: msg,
+      });
     } finally {
       setTriggering(false);
     }
@@ -253,6 +296,59 @@ export default function ProjectsDashboardPage() {
           </button>
         </div>
       </div>
+
+      {pipelineRunReport && (
+        <div
+          className={`mb-6 rounded-xl border p-4 text-xs ${
+            pipelineRunReport.status === "failed"
+              ? "border-rose-200 bg-rose-50/70 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
+              : "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
+          }`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 font-semibold">
+                <span className="uppercase">{pipelineRunReport.status}</span>
+                {pipelineRunReport.errorCode && (
+                  <span className="rounded bg-black/10 px-1.5 py-0.5 font-mono text-[11px]">
+                    {pipelineRunReport.errorCode}
+                  </span>
+                )}
+                {pipelineRunReport.nodeId && (
+                  <span className="rounded bg-black/10 px-1.5 py-0.5 font-mono text-[11px]">
+                    node: {pipelineRunReport.nodeId}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm font-medium">{pipelineRunReport.message}</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] opacity-80">
+                {pipelineRunReport.executionId && <span>exec: {pipelineRunReport.executionId}</span>}
+                {pipelineRunReport.pipelineId && <span>pipeline: {pipelineRunReport.pipelineId}</span>}
+                {typeof pipelineRunReport.durationMs === "number" && (
+                  <span>duration: {pipelineRunReport.durationMs}ms</span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {pipelineRunReport.status === "failed" && (
+                <button
+                  onClick={handleTriggerDiscovery}
+                  disabled={triggering}
+                  className="rounded-md bg-rose-600 px-3 py-1.5 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                >
+                  Retry
+                </button>
+              )}
+              <button
+                onClick={() => setPipelineRunReport(null)}
+                className="rounded-md border border-current/20 px-2.5 py-1.5 font-medium hover:bg-black/5"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── DAILY QUOTA HERO GAUGES ──────────────────────────────────────────── */}
       <div className="mb-8 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-50/60 to-indigo-50/60 p-5 dark:border-blue-900 dark:from-blue-950/20 dark:to-indigo-950/20">
