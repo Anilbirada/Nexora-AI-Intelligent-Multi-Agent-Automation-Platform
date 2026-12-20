@@ -301,7 +301,7 @@ export default function Sidebar({ mobile = false, onClose }: { mobile?: boolean;
   const [switchError, setSwitchError] = useState("");
   const wsLoading = sessionPending || orgPending;
   const wsName = activeOrg?.name ?? "No organization";
-  const wsUser = session?.user.name || session?.user.email || "";
+  const wsUser = session?.user?.name || session?.user?.email || "";
 
   async function switchOrg(organizationId: string) {
     if (organizationId === activeOrg?.id) return;
@@ -430,11 +430,11 @@ export default function Sidebar({ mobile = false, onClose }: { mobile?: boolean;
             <Dropdown.Content side={collapsed ? "right" : "top"} align={collapsed ? "end" : "start"} className="w-64">
               <div className="px-2 pb-1.5 pt-1.5">
                 <p className="truncate text-label-sm text-text-strong-950">{wsUser || "Account"}</p>
-                {session?.user.email && session.user.name && <p className="truncate text-paragraph-xs text-text-sub-600">{session.user.email}</p>}
+                {session?.user?.email && session.user?.name && <p className="truncate text-paragraph-xs text-text-sub-600">{session.user.email}</p>}
               </div>
               <Dropdown.Separator />
               <p className="px-2 pb-1 pt-1.5 text-paragraph-xs text-text-soft-400">Organizations</p>
-              {(orgs ?? []).map((o) => (
+              {(Array.isArray(orgs) ? orgs : []).map((o) => (
                 <Dropdown.Item key={o.id} onSelect={() => void switchOrg(o.id)}>
                   <span className="min-w-0 flex-1 truncate">{o.name}</span>
                   {o.id === activeOrg?.id && <RiCheckLine className="size-4 shrink-0 text-text-strong-950" aria-label="Active" />}
